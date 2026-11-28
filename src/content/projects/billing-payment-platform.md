@@ -1,7 +1,7 @@
 ---
 name: billing-payment-platform
 title: Multi-Gateway Billing & Payment Platform
-description: Payment orchestration across multiple gateways with unified subscription billing, dunning, and smart retries — TypeScript on an event-driven GCP stack.
+description: Payment orchestration across multiple gateways with unified subscription billing, dunning, and smart retries on an event-driven TypeScript and GCP stack.
 updatedDate: 2026-06-10
 summary: A unified subscription billing layer that abstracts multiple payment gateways behind a single domain model. Handles charges, refunds, retries, dunning, and lifecycle events without leaking gateway-specific quirks into product code.
 stack:
@@ -13,7 +13,7 @@ stack:
   - PostgreSQL
   - Event-driven architecture
 tech: node · ts · gcp · event-driven
-role: Backend engineer — payment orchestration, subscription lifecycle, reliability
+role: "Backend engineer: payment orchestration, subscription lifecycle, reliability"
 status: active
 featured: true
 order: 2

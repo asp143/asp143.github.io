@@ -167,6 +167,8 @@ const resolvedBreadcrumb = breadcrumb ?? (suppressDefaultBreadcrumb ? null : def
     <meta http-equiv="x-ua-compatible" content="ie=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
+      // Embedded pages share the desktop's navigation rather than draw another shell.
+      if (window.self !== window.top) document.documentElement.classList.add('is-embedded');
       try {
         if (localStorage.getItem('ralphos:motion') === '0') {
           document.documentElement.classList.add('motion-off');
@@ -322,6 +324,7 @@ const resolvedBreadcrumb = breadcrumb ?? (suppressDefaultBreadcrumb ? null : def
     )}
   </head>
   <body class:list={[{ 'has-menubar': menubar, 'has-taskbar': taskbar }]}>
+    {menubar && <a class="skip-link" href="#main-content">skip to content</a>}
     {menubar && (
       <MenuBar path={resolvedOsPath}>
         <slot name="menubar-back" slot="back" />

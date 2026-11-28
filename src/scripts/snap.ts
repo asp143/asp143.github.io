@@ -14,6 +14,7 @@
  */
 
 import type { DragHooks } from './draggable';
+import { DESKTOP_GATE } from './media';
 
 export type SnapZone = 'left' | 'right' | 'max';
 
@@ -258,7 +259,12 @@ export function wireMaximize(el: HTMLElement, host: HTMLElement | null): void {
     syncMaxButton(el);
   };
 
-  btn.hidden = false;
+  const gate = window.matchMedia(DESKTOP_GATE);
+  const syncVisibility = () => {
+    btn.hidden = !gate.matches || window.self !== window.top;
+  };
+  syncVisibility();
+  gate.addEventListener('change', syncVisibility);
   btn.addEventListener('click', toggle);
   el.querySelector<HTMLElement>('.win-bar')?.addEventListener('dblclick', (event) => {
     if (event.target instanceof Element && event.target.closest('button, a')) return;

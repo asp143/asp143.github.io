@@ -1,7 +1,7 @@
 ---
 name: flight-rewards-search
 title: Flight Rewards Search Engine
-description: Reward flight availability search across major airlines — Node.js and TypeScript backend, PostgreSQL search index, and GCP ingestion pipelines.
+description: Reward flight availability search across major airlines, built with a Node.js and TypeScript backend, PostgreSQL search index, and GCP ingestion pipelines.
 updatedDate: 2026-06-10
 summary: Technical lead on a UK-based SaaS that searches reward flight availability across major airline programs. Backend, data ingestion, and search infrastructure built on Node.js, TypeScript, PostgreSQL, and Google Cloud Platform.
 stack:
@@ -13,7 +13,7 @@ stack:
   - Pub/Sub
   - Redis
 tech: node · ts · postgres · gcp
-role: Technical Lead — backend, data pipelines, search architecture
+role: "Technical Lead: backend, data pipelines, search architecture"
 status: active
 featured: true
 order: 1

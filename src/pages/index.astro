@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Window from '../components/Window.astro';
 import { getPublishedPosts, formatPubDate, toIsoDate, isNewPost } from '../utils/blog';
-import { otherWork, sideProjects } from '../data/projects';
+import { sideProjects } from '../data/projects';
 import { SITE_URL } from '../data/site.mjs';
 import '../styles/home.css';
 
@@ -21,16 +21,18 @@ const blogPosts = allPosts.slice(0, MAX_POSTS).map((post) => ({
 }));
 const newPostSlugs = blogPosts.filter((post) => post.isNew).map((post) => post.slug);
 
-const HERO_SUBTITLE = 'full-stack developer & ai integration specialist. i build scalable, practical software — backend architecture, cloud infra, dev tooling, ai-powered workflows.';
+const HERO_SUBTITLE = 'full-stack developer & ai integration specialist. i build scalable, practical software: backend architecture, cloud infra, dev tooling, and ai-powered workflows.';
 
 const projectEntries = await getCollection('projects', ({ data }) => !data.draft);
 const featuredProjects = projectEntries
   .filter((entry) => entry.data.featured)
   .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 6)
+  .slice(0, 3)
   .map((entry) => ({
     slug: entry.id,
     name: entry.data.name,
+    title: entry.data.title,
+    role: entry.data.role,
     stack: entry.data.stack,
     tech: entry.data.tech ?? entry.data.stack.map((s) => s.toLowerCase()).join(' · '),
     description: entry.data.description,
@@ -90,7 +92,7 @@ const sideProjectItemList = {
     <span data-shortcuts-hint="off" hidden>keyboard shortcuts off</span>
   </Fragment>
 
-  <main class="portfolio-page" data-desktop>
+  <main class="portfolio-page" id="main-content" data-desktop>
     <!-- ── Desktop zone ─────────────────────────────────────────────── -->
     <section class="desktop" id="hero" aria-label="ralphOS desktop">
       <!-- Hero window (floating ≥1024px + fine pointer; in-flow card otherwise) -->
@@ -103,7 +105,6 @@ const sideProjectItemList = {
           <span class="win-title">readme.md — ralph jonas</span>
           <span class="win-controls">
             <button type="button" class="win-btn win-btn--max" aria-label="maximize" aria-pressed="false" hidden>□</button>
-            <button type="button" class="win-btn win-btn--close" data-close-joke aria-label="close" hidden>×</button>
           </span>
         </header>
         <div class="win-body hero-window-body">
@@ -123,19 +124,18 @@ const sideProjectItemList = {
             <span class="hero-name-line" aria-hidden="true">
               {'Jonas'.split('').map(letter => (
                 <span class="hero-name-letter motion-letter">{letter}</span>
-              ))}
-              <span class="hero-name-letter motion-letter hero-period">_</span>
+              ))}<span class="hero-name-letter motion-letter hero-period">_</span>
             </span>
           </h1>
 
-          <p class="hero-subtitle motion-fade" data-typewriter={HERO_SUBTITLE}>
-            <span class="hero-subtitle-sizer" aria-hidden="true">{HERO_SUBTITLE}</span>
-            <span class="hero-subtitle-typed" aria-hidden="true">
-              <span class="hero-subtitle-text">{HERO_SUBTITLE}</span>
-              <span class="hero-cursor"></span>
-            </span>
-            <span class="visually-hidden">{HERO_SUBTITLE}</span>
+          <p class="hero-subtitle">
+            {HERO_SUBTITLE}<span class="hero-cursor" aria-hidden="true"></span>
           </p>
+
+          <div class="hero-actions">
+            <a class="keycap keycap--primary" href="#projects">explore selected work <span aria-hidden="true">&rarr;</span></a>
+            <a class="hero-contact" href="#contact">get in touch</a>
+          </div>
 
           <div class="hero-tags motion-fade">
             <span class="hero-tag">#typescript</span>
@@ -144,7 +144,18 @@ const sideProjectItemList = {
             <span class="hero-tag">#ai</span>
             <span class="hero-tag">#linux</span>
           </div>
+
+          {featuredProjects[0] && (
+            <a class="hero-feature" href={featuredProjects[0].url}>
+              <strong>{featuredProjects[0].title} <span aria-hidden="true">&rarr;</span></strong>
+              <span>{featuredProjects[0].description}</span>
+            </a>
+          )}
         </div>
+        <footer class="win-statusbar hero-statusbar">
+          <span>click a folder or taskbar tab to open</span>
+          <span>drag titlebar to snap</span>
+        </footer>
       </section>
 
       <!-- Desktop icons -->
@@ -157,7 +168,7 @@ const sideProjectItemList = {
           </svg>
           <span class="desktop-icon-label">about.md</span>
         </a>
-        <a class="desktop-icon" href="/projects/" style="--app-tint: var(--tint-projects);">
+        <a class="desktop-icon" href="#projects" style="--app-tint: var(--tint-projects);">
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M1 2h4l1 1h5v7H1z" fill="var(--tint-projects)" stroke="var(--color-ink)" stroke-width="1" />
             <path d="M1 5h10" stroke="var(--color-ink)" stroke-width="1" />
@@ -184,7 +195,7 @@ const sideProjectItemList = {
           <span class="desktop-icon-badge" hidden>new</span>
           <span class="desktop-icon-label">writing/</span>
         </a>
-        <a class="desktop-icon desktop-icon--wiggle" href="#contact" style="--app-tint: var(--tint-contact);">
+        <a class="desktop-icon" href="#contact" style="--app-tint: var(--tint-contact);">
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <rect x="1" y="3" width="10" height="7" fill="var(--tint-contact)" stroke="var(--color-ink)" stroke-width="1" />
             <path d="M1 3l5 4 5-4" fill="none" stroke="var(--color-ink)" stroke-width="1" />
@@ -276,9 +287,9 @@ const sideProjectItemList = {
       </Window>
 
       <!-- 02. Projects -->
-      <Window title="ls ./projects — 02" headingText="Projects" app="projects" id="projects" variant="section" headingLevel={2} collapsible maximizable>
+      <Window title="selected-work — 02" headingText="Selected projects" app="projects" id="projects" variant="section" headingLevel={2} collapsible maximizable>
         <p class="win-cmdline" aria-hidden="true">
-          <span class="cmd-prompt">$</span> ls ./projects/ <span class="cmd-flag">-la</span>
+          <span class="cmd-prompt">$</span> ls ./projects/ <span class="cmd-flag">--selected</span>
         </p>
 
         <ul class="project-list" role="list">
@@ -287,21 +298,10 @@ const sideProjectItemList = {
               <a class="project-link" href={project.url}>
                 <span class="project-name">{project.name}</span>
                 <span class="project-tech">{project.tech}</span>
+                {project.role && <span class="project-role">{project.role}</span>}
                 <p class="project-desc">{project.description.toLowerCase()}</p>
                 <span class="project-link-arrow" aria-hidden="true">&rarr;</span>
               </a>
-            </li>
-          ))}
-        </ul>
-
-        <h3 class="other-heading motion-fade">other-work</h3>
-
-        <ul class="project-list other-work-list" role="list">
-          {otherWork.map((item) => (
-            <li class="compact-row motion-stagger">
-              <span class="compact-name">{item.name}</span>
-              <span class="compact-tech">{item.tech}</span>
-              {item.description && <p class="compact-desc">{item.description}</p>}
             </li>
           ))}
         </ul>
@@ -312,13 +312,13 @@ const sideProjectItemList = {
       </Window>
 
       <!-- 03. Side Projects -->
-      <Window title="side-quests — 03" app="side" id="side-projects" variant="section" headingLevel={2} collapsible maximizable>
+      <Window title="side-quests — 03" headingText="Side projects" app="side" id="side-projects" variant="section" headingLevel={2} collapsible maximizable>
         <p class="win-cmdline" aria-hidden="true">
           <span class="cmd-prompt">$</span> cd ~/side-projects/ <span class="cmd-flag">&amp;&amp; ls</span>
         </p>
 
         <p class="side-project-intro motion-fade">
-          showing 3 of what i'm up to right now. tap <strong>see all projects</strong> below for the full list.
+          three side projects i'm exploring. visit <a class="inline-link" href="/now/"><strong>now.txt</strong></a> for the full list and other updates.
         </p>
 
         <ul class="side-project-list" role="list">
@@ -336,7 +336,7 @@ const sideProjectItemList = {
         </ul>
 
         <a href="/now/" class="keycap view-all-keycap motion-fade">
-          see all projects <span aria-hidden="true">&rarr;</span>
+          open now.txt <span aria-hidden="true">&rarr;</span>
         </a>
       </Window>
 
@@ -385,46 +385,47 @@ const sideProjectItemList = {
         <dialog class="mail-modal" id="contact-modal" aria-labelledby="contact-modal-title">
           <form class="mail-composer" id="contact-form" method="POST" action="https://api.web3forms.com/submit" novalidate>
           <div class="mail-composer-bar">
-            <div class="shell-bar-dots">
-              <button type="button" class="shell-bar-dot shell-bar-dot--live mail-modal-close" aria-label="close compose window" title="close"></button>
-              <span class="shell-bar-dot"></span>
-              <span class="shell-bar-dot"></span>
-            </div>
             <span class="mail-composer-title" id="contact-modal-title">compose — new-message.eml</span>
-            <span class="mail-modal-hint" aria-hidden="true">[esc] close</span>
-            <span class="mail-composer-mode" aria-hidden="true">-- INSERT --</span>
+            <button type="button" class="mail-modal-close">close <span aria-hidden="true">×</span></button>
           </div>
 
           <input type="hidden" name="access_key" value="d73006a4-1984-436e-b51c-2e637168aec0" />
           <input type="hidden" name="subject" value="new message via ralphjonas.com" />
           <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
-          <div class="mail-field mail-field--static" aria-hidden="true">
+          <div class="mail-field mail-field--static">
             <span class="mail-label">to:</span>
-            <span class="mail-static-value">ralph jonas &lt;localhost&gt;</span>
+            <span class="mail-static-value">ralph jonas mungcal</span>
           </div>
           <div class="mail-field">
-            <label class="mail-label" for="contact-name">from:</label>
-            <input class="mail-input" id="contact-name" type="text" name="name" placeholder="your name" autocomplete="name" required />
+            <label class="mail-label" for="contact-name">name:</label>
+            <div class="mail-control">
+              <input class="mail-input" id="contact-name" type="text" name="name" placeholder="your name" autocomplete="name" aria-describedby="contact-name-error" required />
+              <p class="mail-error" id="contact-name-error" role="alert" hidden></p>
+            </div>
           </div>
           <div class="mail-field">
             <label class="mail-label" for="contact-email">email:</label>
-            <input class="mail-input" id="contact-email" type="email" name="email" placeholder="your email address" autocomplete="email" required />
+            <div class="mail-control">
+              <input class="mail-input" id="contact-email" type="email" name="email" placeholder="your email address" autocomplete="email" aria-describedby="contact-email-error" required />
+              <p class="mail-error" id="contact-email-error" role="alert" hidden></p>
+            </div>
           </div>
           <div class="mail-field mail-field--body">
-            <label class="mail-label" for="contact-message">body:</label>
-            <textarea class="mail-input mail-textarea" id="contact-message" name="message" rows="6" placeholder="what should we build?" required></textarea>
+            <label class="mail-label" for="contact-message">message:</label>
+            <textarea class="mail-input mail-textarea" id="contact-message" name="message" rows="6" placeholder="what should we build?" aria-describedby="contact-message-error" required></textarea>
+            <p class="mail-error" id="contact-message-error" role="alert" hidden></p>
           </div>
 
           <div class="mail-actions">
-            <button type="submit" class="mail-send">:wq — send</button>
+            <button type="submit" class="mail-send">send message</button>
             <p class="mail-status" role="status" aria-live="polite"></p>
           </div>
           </form>
         </dialog>
 
         <div class="contact-links">
-          <button type="button" class="keycap keycap--primary contact-link contact-link--wiggle motion-stagger" id="open-contact-modal">email</button>
+          <a href="mailto:ralphmungcal09@gmail.com" class="keycap keycap--primary contact-link motion-stagger" id="open-contact-modal">email</a>
           <a href="https://github.com/asp143" class="keycap contact-link motion-stagger" target="_blank" rel="me noopener noreferrer">github</a>
           <a href="https://www.linkedin.com/in/ralphjonasmungcal" class="keycap contact-link motion-stagger" target="_blank" rel="me noopener noreferrer">linkedin</a>
           <a href="https://x.com/ralphsenpaidev" class="keycap contact-link motion-stagger" target="_blank" rel="me noopener noreferrer">x</a>
@@ -443,15 +444,27 @@ const sideProjectItemList = {
       <header class="win-bar">
         <span class="win-title" id="browser-title">browser</span>
         <span class="win-controls">
+          <button type="button" class="win-btn win-btn--max" aria-label="maximize" aria-pressed="false" hidden>□</button>
           <a class="win-btn" id="browser-open-tab" href="/" target="_blank" rel="noopener" aria-label="open page in new tab">&nearr;</a>
           <button type="button" class="win-btn win-btn--close" id="browser-close" aria-label="close browser">×</button>
         </span>
       </header>
-      <div class="browser-toolbar" aria-hidden="true">
-        <span class="browser-home">⌂</span>
+      <nav class="browser-toolbar" aria-label="Page navigation">
+        <button type="button" class="browser-nav" id="browser-back" disabled aria-label="Back">&larr;</button>
+        <button type="button" class="browser-nav" id="browser-forward" disabled aria-label="Forward">&rarr;</button>
+        <button type="button" class="browser-nav" id="browser-home">desktop</button>
         <span class="browser-address" id="browser-address">ralphjonas.com</span>
+      </nav>
+      <div class="browser-stage">
+        <div class="browser-loading" id="browser-loading" role="status" aria-live="polite" hidden>
+          loading page…
+        </div>
+        <div class="browser-error" id="browser-error" role="alert" hidden>
+          <p>this page took too long to load inside the preview.</p>
+          <a class="keycap" id="browser-error-link" href="/" target="_blank" rel="noopener">open in new tab &nearr;</a>
+        </div>
+        <iframe class="browser-frame" id="browser-frame" title="page preview"></iframe>
       </div>
-      <iframe class="browser-frame" id="browser-frame" title="page preview"></iframe>
     </section>
 
     <!-- Trash (easter egg dialog) -->

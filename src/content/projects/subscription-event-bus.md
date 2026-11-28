@@ -1,7 +1,7 @@
 ---
 name: subscription-event-bus
 title: Subscription Event Bus on GCP Pub/Sub
-description: Event-driven subscription billing on GCP Pub/Sub — lifecycle fan-out, idempotent consumers, retry policies, and dead-letter handling under load.
+description: Event-driven subscription billing on GCP Pub/Sub with lifecycle fan-out, idempotent consumers, retry policies, and dead-letter handling under load.
 updatedDate: 2026-06-10
 summary: The event backbone behind subscription billing — a Pub/Sub-based bus that fans subscription lifecycle changes out to billing, notifications, analytics, and ops consumers. Designed for at-least-once delivery, idempotent processing, and clean recovery from upstream failures.
 stack:
@@ -12,7 +12,7 @@ stack:
   - PostgreSQL
   - Event-driven architecture
 tech: node · gcp · pub/sub
-role: Backend engineer — event architecture, consumer reliability
+role: "Backend engineer: event architecture, consumer reliability"
 status: active
 featured: true
 order: 3

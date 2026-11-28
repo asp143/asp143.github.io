@@ -48,9 +48,10 @@
   --color-cursor: var(--color-accent);
 
   /* ── accent ───────────────────────────────────────────── */
-  --color-accent: #ff6a1a;        /* brand orange; projects app, primary keycaps, links, selection */
+  --color-accent: #ff6a1a;        /* brand orange; projects app, primary keycaps, selection */
+  --color-accent-text: #9a3b00;   /* WCAG AA (≥5.2:1) burnt orange for text on cream & pastel tints */
   --color-accent-soft: #ffd9b8;   /* hover fills */
-  --color-sticky: #fff9c4;        /* sticky notes (desktop TODO note, folder-hint CTA) */
+  --color-sticky: #fff9c4;        /* sticky notes (desktop TODO note) */
 
   /* ── app accents (titlebar fills, chips, row hovers — NEVER body text on cream) ── */
   --color-app-about: #14a5a5;     /* teal   — about */
@@ -59,6 +60,7 @@
   --color-app-writing: #9a6bff;   /* lilac  — writing / all blog routes */
   --color-app-contact: #37b24d;   /* green  — contact / mail */
   --color-error: #e5484d;         /* 404 dialog, form failure */
+  --color-error-deep: #c62828;    /* ≥6.2:1 deep red for light text on error fills */
   /* precomputed ~18% tints on --color-bg, for row hovers / badge fills */
   --tint-about: #d3eeee;
   --tint-projects: var(--color-accent-soft);
@@ -135,6 +137,7 @@
   --color-ink-muted: #9ea096;
   --color-border-faint: #3a3b42;
   --color-accent: #ff6a1a;        /* unchanged */
+  --color-accent-text: var(--color-accent);
   --color-accent-soft: #6b3410;
   --color-sticky: #56502a;
   --tint-about: #123a3a;
@@ -263,7 +266,7 @@ html {
   border: var(--border-w) solid var(--color-border);
   background: var(--color-accent);
   color: var(--color-ink-on-app); /* 6.9:1 on the orange app fill in both themes */
-  font-size: 0.62rem;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.5;
