@@ -23,10 +23,6 @@ function revealStaticContent() {
     el.style.opacity = '1';
     el.style.transform = 'none';
   });
-  const typed = document.querySelector<HTMLElement>('.hero-subtitle-typed');
-  const text = document.querySelector<HTMLElement>('.hero-subtitle-text');
-  typed?.classList.remove('is-typewriting');
-  if (text) text.style.clipPath = 'none';
 }
 
 function setStatValuesFinal() {
@@ -105,110 +101,6 @@ function wireStartMenuSettings() {
   sync();
 }
 
-/* ---------- Typewriter hero subtitle ---------- */
-function runTypewriter() {
-  const el = document.querySelector<HTMLElement>('.hero-subtitle');
-  const textSpan = el?.querySelector<HTMLElement>('.hero-subtitle-text');
-  const typedSpan = el?.querySelector<HTMLElement>('.hero-subtitle-typed');
-  const cursor = el?.querySelector<HTMLElement>('.hero-cursor');
-  const textNode = textSpan?.firstChild;
-  if (!el || !textSpan || !typedSpan || !cursor || !(textNode instanceof Text)) return;
-
-  const full = el.dataset.typewriter ?? textNode.data;
-  if (isMotionDisabled() || !full) return;
-
-  const speed = 18;
-  const initialDelay = 350;
-  let elapsed = 0;
-  let lastFrame: number | null = null;
-  let renderedChars = 0;
-  let frameId = 0;
-
-  typedSpan.classList.add('is-typewriting');
-
-  const reveal = (chars: number) => {
-    const textBounds = textSpan.getBoundingClientRect();
-    const range = document.createRange();
-    range.setStart(textNode, 0);
-    range.setEnd(textNode, Math.max(1, chars));
-
-    const lineRects = Array.from(range.getClientRects());
-    const currentLine = lineRects.at(-1);
-    if (!currentLine) return;
-
-    const lineTop = currentLine.top - textBounds.top;
-    const lineBottom = currentLine.bottom - textBounds.top;
-    const cursorX = (chars === 0 ? currentLine.left : currentLine.right) - textBounds.left;
-    const cursorY = lineTop + (currentLine.height - cursor.offsetHeight) / 2;
-
-    textSpan.style.clipPath = chars === 0
-      ? 'inset(0 100% 0 0)'
-      : chars === full.length
-        ? 'none'
-        : `polygon(0 0, 100% 0, 100% ${lineTop}px, ${cursorX}px ${lineTop}px, ${cursorX}px ${lineBottom}px, 0 ${lineBottom}px)`;
-    cursor.style.transform = `translate3d(${cursorX + (chars === 0 ? 0 : 2)}px, ${cursorY}px, 0)`;
-  };
-
-  reveal(0);
-  const resizeObserver = new ResizeObserver(() => reveal(renderedChars));
-  resizeObserver.observe(textSpan);
-
-  const stopForDisabledMotion = () => {
-    if (!isMotionDisabled()) return;
-    cancelAnimationFrame(frameId);
-    resizeObserver.disconnect();
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    document.removeEventListener('home:motion-change', stopForDisabledMotion);
-    typedSpan.classList.remove('is-typewriting');
-    textSpan.style.clipPath = 'none';
-    cursor.style.transform = '';
-  };
-
-  const step = (now: number) => {
-    if (isMotionDisabled()) {
-      stopForDisabledMotion();
-      return;
-    }
-    if (document.hidden) {
-      lastFrame = null;
-      return;
-    }
-
-    if (lastFrame !== null) elapsed += now - lastFrame;
-    lastFrame = now;
-
-    const chars = Math.min(
-      full.length,
-      Math.floor(Math.max(0, elapsed - initialDelay) / speed)
-    );
-    if (chars !== renderedChars) {
-      renderedChars = chars;
-      reveal(renderedChars);
-    }
-
-    if (renderedChars < full.length) {
-      frameId = requestAnimationFrame(step);
-    } else {
-      resizeObserver.disconnect();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      document.removeEventListener('home:motion-change', stopForDisabledMotion);
-    }
-  };
-
-  const onVisibilityChange = () => {
-    if (document.hidden) {
-      cancelAnimationFrame(frameId);
-      lastFrame = null;
-    } else {
-      frameId = requestAnimationFrame(step);
-    }
-  };
-
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  document.addEventListener('home:motion-change', stopForDisabledMotion);
-  if (!document.hidden) frameId = requestAnimationFrame(step);
-}
-
 /* ---------- Pause idle CSS motion in background tabs ---------- */
 function wireAnimationVisibility() {
   const apply = () => {
@@ -265,19 +157,17 @@ function runEntranceAnimations() {
     return;
   }
 
-  // Hero letters cascade
+  // Hero letters cascade (snappy, ≤420ms total)
   document.querySelectorAll<HTMLElement>('.hero-name-letter').forEach((el, i) => {
     el.style.opacity = '0';
-    el.style.transform = 'translateY(40%)';
+    el.style.transform = 'translateY(28%)';
     const anim = el.animate(
       [
-        { opacity: 0, transform: 'translateY(40%)' },
+        { opacity: 0, transform: 'translateY(28%)' },
         { opacity: 1, transform: 'translateY(0)' }
       ],
-      { duration: 400, delay: i * 40, fill: 'forwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      { duration: 240, delay: i * 18, fill: 'forwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
     );
-    // Release the fill-forwards lock once done so CSS hover/keyframe
-    // transforms aren't permanently overridden by the WAAPI effect
     anim.addEventListener('finish', () => {
       anim.cancel();
       el.style.opacity = '';
@@ -285,7 +175,7 @@ function runEntranceAnimations() {
     });
   });
 
-  // Section stagger/fade on scroll-in
+  // Section stagger/fade on scroll-in (total spread capped at ≤140ms)
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
@@ -296,15 +186,16 @@ function runEntranceAnimations() {
       observer.unobserve(entry.target);
 
       const targets = entry.target.querySelectorAll<HTMLElement>('.motion-fade, .motion-stagger');
+      const step = targets.length > 1 ? Math.min(24, Math.floor(140 / (targets.length - 1))) : 0;
       targets.forEach((el, i) => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
+        el.style.transform = 'translateY(6px)';
         const anim = el.animate(
           [
-            { opacity: 0, transform: 'translateY(8px)' },
+            { opacity: 0, transform: 'translateY(6px)' },
             { opacity: 1, transform: 'translateY(0)' }
           ],
-          { duration: 360, delay: i * 40, fill: 'forwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+          { duration: 240, delay: i * step, fill: 'forwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
         );
         anim.addEventListener('finish', () => {
           anim.cancel();
@@ -333,17 +224,17 @@ const SECTION_MAP: Record<SectionKey, string> = {
    Under the js-desktop gate the home page stops scrolling: section windows
    hide until opened from a desktop icon / taskbar app / g-key / #hash,
    then float on the desktop — draggable, closable, focus-raised. Flow
-   layout (mobile / no-JS / coarse pointer) is untouched; window.ts's
-   joke-close is overridden into a real close via data-real-close. */
+   layout (mobile / no-JS / coarse pointer) keeps sections in flow;
+   close controls are only available for floating windows. */
 interface DesktopController {
   isDesktop(): boolean;
-  openWin(id: string, opener?: HTMLElement): void;
+  openWin(id: string, opener?: HTMLElement, opts?: { focus?: boolean }): void;
   raiseHero(): void;
 }
 
 function initDesktopWindows(): DesktopController {
   const gate = window.matchMedia(DESKTOP_GATE);
-  const isDesktop = () => gate.matches;
+  const isDesktop = () => gate.matches && window.self === window.top;
 
   const wins = new Map<string, HTMLElement>();
   ['about', 'projects', 'side-projects', 'writing', 'contact'].forEach((id) => {
@@ -363,10 +254,10 @@ function initDesktopWindows(): DesktopController {
     }
   };
 
-  const focusWin = (el: HTMLElement) => {
+  const focusWin = (el: HTMLElement, moveFocus = true) => {
     raiseWindow(el);
     setActiveTaskbarApp(el.id);
-    el.focus({ preventScroll: true });
+    if (moveFocus) el.focus({ preventScroll: true });
   };
 
   const topOpenWin = (except?: HTMLElement): HTMLElement | undefined =>
@@ -374,16 +265,18 @@ function initDesktopWindows(): DesktopController {
       .filter((el) => el !== except && el.classList.contains('is-open'))
       .sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0))[0];
 
-  const openWin = (id: string, opener?: HTMLElement) => {
+  const openWin = (id: string, opener?: HTMLElement, opts?: { focus?: boolean }) => {
     const el = wins.get(id);
     if (!el) return;
     if (opener) openers.set(id, opener);
     el.classList.add('is-open');
     taskbarApp(id)?.classList.add('is-open');
-    focusWin(el);
+    focusWin(el, opts?.focus ?? true);
   };
 
   const closeWin = (el: HTMLElement) => {
+    restoreSnap(el);
+    syncMaxButton(el);
     el.classList.remove('is-open', 'is-focused');
     taskbarApp(el.id)?.classList.remove('is-open');
     const next = topOpenWin(el);
@@ -397,8 +290,7 @@ function initDesktopWindows(): DesktopController {
     focusTarget?.focus({ preventScroll: true });
   };
 
-  /* wire each window once: drag by titlebar, raise on pointerdown,
-     real close (overrides window.ts's joke handler) */
+  /* wire each window once: drag by titlebar, raise on pointerdown, close */
   let dragWired = false;
   const wireDrag = () => {
     if (dragWired) return;
@@ -412,9 +304,9 @@ function initDesktopWindows(): DesktopController {
   wins.forEach((el) => {
     el.tabIndex = -1;
     el.addEventListener('pointerdown', () => {
-      if (isDesktop() && el.classList.contains('is-open')) focusWin(el);
+      if (isDesktop() && el.classList.contains('is-open')) focusWin(el, false);
     });
-    const closeBtn = el.querySelector<HTMLButtonElement>('button[data-close-joke]');
+    const closeBtn = el.querySelector<HTMLButtonElement>('button[data-window-close]');
     closeBtn?.addEventListener('click', () => {
       if (isDesktop()) closeWin(el);
     });
@@ -429,35 +321,76 @@ function initDesktopWindows(): DesktopController {
   const browserTitle = document.getElementById('browser-title');
   const browserAddress = document.getElementById('browser-address');
   const browserOpenTab = document.getElementById('browser-open-tab') as HTMLAnchorElement | null;
+  const browserBack = document.getElementById('browser-back') as HTMLButtonElement | null;
+  const browserForward = document.getElementById('browser-forward') as HTMLButtonElement | null;
+  const browserLoading = document.getElementById('browser-loading');
+  const browserError = document.getElementById('browser-error');
+  const browserErrorLink = document.getElementById('browser-error-link') as HTMLAnchorElement | null;
+  let browserPaths: string[] = [];
+  let browserPathIndex = -1;
+  let traversingBrowserHistory = false;
+  let browserHistoryPushes = 0;
+  let ignoringPopstate = false;
+  let browserLoadTimer: number | undefined;
+  const syncBrowserHistory = () => {
+    if (browserBack) browserBack.disabled = traversingBrowserHistory || browserPathIndex <= 0;
+    if (browserForward) browserForward.disabled = traversingBrowserHistory || browserPathIndex >= browserPaths.length - 1;
+  };
   let browserDragWired = false;
   const neutralBrowserFrameTitle = browserFrame?.title ?? 'page preview';
   let browserOpener: HTMLElement | null = null;
+
+  const setBrowserLoading = (loading: boolean, path?: string) => {
+    window.clearTimeout(browserLoadTimer);
+    if (browserLoading) browserLoading.hidden = !loading;
+    if (browserError) browserError.hidden = true;
+    if (loading && path) {
+      if (browserErrorLink) browserErrorLink.href = path;
+      browserLoadTimer = window.setTimeout(() => {
+        if (browserLoading) browserLoading.hidden = true;
+        if (browserError) browserError.hidden = false;
+      }, 10000);
+    }
+  };
 
   const setBrowserLocation = (path: string, docTitle?: string) => {
     if (browserTitle) browserTitle.textContent = docTitle || `browser — ${path}`;
     if (browserAddress) browserAddress.textContent = `ralphjonas.com${path}`;
     if (browserOpenTab) browserOpenTab.href = path;
+    if (browserErrorLink) browserErrorLink.href = path;
   };
 
-  const openBrowser = (url: URL, opener?: HTMLElement) => {
+  const openBrowser = (url: URL, opener?: HTMLElement, opts?: { pushHistory?: boolean }) => {
+    if (url.origin !== window.location.origin || url.pathname.startsWith('//')) return;
     if (!browser || !browserFrame) {
       window.location.href = url.href;
       return;
     }
-    browserOpener = opener ?? null;
+    const shouldPush = opts?.pushHistory ?? true;
+    browserOpener = opener ?? browserOpener;
     const path = url.pathname + url.search + url.hash;
     browser.classList.add('is-open');
     if (!browserDragWired) {
       browserDragWired = true;
       browser.tabIndex = -1;
-      makeDraggable(browser, browser.querySelector<HTMLElement>('.win-bar') ?? browser, constraint);
+      makeDraggable(
+        browser,
+        browser.querySelector<HTMLElement>('.win-bar') ?? browser,
+        constraint,
+        makeSnappable(browser, constraint)
+      );
       browser.addEventListener('pointerdown', () => {
         if (browser.classList.contains('is-open')) raiseWindow(browser);
       });
     }
     if (browserFrame.getAttribute('src') !== path) {
-      setBrowserLocation(path); // provisional — the load handler refines it
+      setBrowserLocation(path);
+      setBrowserLoading(true, path);
       browserFrame.src = path;
+    }
+    if (shouldPush && window.location.pathname + window.location.search + window.location.hash !== path) {
+      history.pushState({ browserPath: path }, '', path);
+      browserHistoryPushes += 1;
     }
     raiseWindow(browser);
     browser.focus({ preventScroll: true });
@@ -468,16 +401,33 @@ function initDesktopWindows(): DesktopController {
     );
   };
 
-  const closeBrowser = () => {
-    if (!browser) return;
+  const closeBrowser = (opts?: { fromPopstate?: boolean }) => {
+    if (!browser?.classList.contains('is-open')) return;
+    setBrowserLoading(false);
+    restoreSnap(browser);
+    syncMaxButton(browser);
     browser.classList.remove('is-open', 'is-focused');
+    browserPaths = [];
+    browserPathIndex = -1;
+    traversingBrowserHistory = false;
+    syncBrowserHistory();
     document.title = homeDocumentTitle;
     if (browserFrame) {
       browserFrame.title = neutralBrowserFrameTitle;
       browserFrame.setAttribute('src', 'about:blank'); // stop playback/loading
     }
-    // the address bar mirrors the pane while it's open — restore home
-    if (window.location.pathname !== '/') history.replaceState(null, '', '/');
+    if (!opts?.fromPopstate) {
+      if (browserHistoryPushes > 0) {
+        const steps = browserHistoryPushes;
+        browserHistoryPushes = 0;
+        ignoringPopstate = true;
+        history.go(-steps);
+      } else if (window.location.pathname !== '/') {
+        history.replaceState(null, '', '/');
+      }
+    } else {
+      browserHistoryPushes = Math.max(0, browserHistoryPushes - 1);
+    }
     const opener = browserOpener;
     browserOpener = null;
     const next = topOpenWin();
@@ -508,28 +458,130 @@ function initDesktopWindows(): DesktopController {
     focusTarget?.focus({ preventScroll: true });
   };
 
-  document.getElementById('browser-close')?.addEventListener('click', closeBrowser);
+  window.addEventListener('popstate', (event) => {
+    if (ignoringPopstate) {
+      ignoringPopstate = false;
+      return;
+    }
+    if (!isDesktop()) return;
+    const state = event.state as { browserPath?: string } | null;
+    if (state?.browserPath) {
+      const url = new URL(state.browserPath, window.location.origin);
+      openBrowser(url, undefined, { pushHistory: false });
+    } else if (browser?.classList.contains('is-open')) {
+      closeBrowser({ fromPopstate: true });
+    }
+  });
+
+  document.getElementById('browser-close')?.addEventListener('click', () => closeBrowser());
+  document.getElementById('browser-home')?.addEventListener('click', () => closeBrowser());
+  const traverseBrowser = (delta: number) => {
+    const next = browserPathIndex + delta;
+    if (!browserFrame || next < 0 || next >= browserPaths.length) return;
+    browserPathIndex = next;
+    traversingBrowserHistory = true;
+    setBrowserLoading(true, browserPaths[next]);
+    browserFrame.src = browserPaths[next];
+    syncBrowserHistory();
+  };
+  browserBack?.addEventListener('click', () => traverseBrowser(-1));
+  browserForward?.addEventListener('click', () => traverseBrowser(1));
+
+  const returnToDesktop = (hash: string) => {
+    closeBrowser();
+    const id = decodeURIComponent(hash.slice(1));
+    if (wins.has(id)) openWin(id);
+    else raiseHero();
+  };
 
   /* keep the address bar honest when the user browses inside the frame */
   browserFrame?.addEventListener('load', () => {
+    setBrowserLoading(false);
     try {
       const loc = browserFrame.contentWindow?.location;
       if (!loc || loc.href === 'about:blank') return;
       if (loc.origin !== window.location.origin) return;
-      const loadedTitle = browserFrame.contentDocument?.title;
+      if (loc.pathname === '/') {
+        returnToDesktop(loc.hash);
+        return;
+      }
+      const path = loc.pathname + loc.search + loc.hash;
+      const wasTraversing = traversingBrowserHistory;
+      if (traversingBrowserHistory) {
+        browserPaths[browserPathIndex] = path;
+        traversingBrowserHistory = false;
+      } else if (browserPaths[browserPathIndex] !== path) {
+        browserPaths = browserPaths.slice(0, browserPathIndex + 1);
+        browserPaths.push(path);
+        browserPathIndex = browserPaths.length - 1;
+      }
+      syncBrowserHistory();
+      const frameDocument = browserFrame.contentDocument;
+      // Home links return to this desktop; never render another desktop in it.
+      frameDocument?.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
+        if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+        const url = new URL(link.href);
+        if (url.origin !== window.location.origin || url.pathname !== '/') return;
+        event.preventDefault();
+        returnToDesktop(url.hash);
+      }, true);
+      frameDocument?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || frameDocument.querySelector('dialog[open], details[open]')) return;
+        event.preventDefault();
+        closeBrowser();
+      });
+      frameDocument?.addEventListener('pointerdown', () => {
+        if (browser) raiseWindow(browser);
+      });
+      const loadedTitle = frameDocument?.title;
       if (loadedTitle) {
         document.title = loadedTitle;
         browserFrame.title = loadedTitle;
       }
       setBrowserLocation(
-        loc.pathname + loc.search,
+        path,
         loadedTitle?.split('—')[0]?.trim().toLowerCase()
       );
-      // mirror the pane in the real address bar so any pane page is sharable
-      if (loc.pathname !== '/') history.replaceState(null, '', loc.pathname + loc.search);
+      const currentPath = window.location.pathname + window.location.search + window.location.hash;
+      if (currentPath !== path) {
+        if (wasTraversing) {
+          history.replaceState({ browserPath: path }, '', path);
+        } else {
+          history.pushState({ browserPath: path }, '', path);
+          browserHistoryPushes += 1;
+        }
+      }
     } catch {
       /* cross-origin frame — leave the chrome as-is */
     }
+  });
+
+  browserFrame?.addEventListener('error', () => {
+    window.clearTimeout(browserLoadTimer);
+    if (browserLoading) browserLoading.hidden = true;
+    if (browserError) browserError.hidden = false;
+  });
+
+  /* Start menu: "close all windows" action */
+  document.querySelectorAll<HTMLButtonElement>('[data-close-all-windows]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document
+        .querySelectorAll<HTMLDetailsElement>('details.startmenu[open]')
+        .forEach((menu) => { menu.open = false; });
+      if (!isDesktop()) return;
+      if (browser?.classList.contains('is-open')) closeBrowser();
+      wins.forEach((el) => {
+        restoreSnap(el);
+        syncMaxButton(el);
+        el.classList.remove('is-open', 'is-focused');
+        taskbarApp(el.id)?.classList.remove('is-open');
+      });
+      setActiveTaskbarApp(null);
+      raiseHero();
+      showToast('all windows closed');
+    });
   });
 
   /* intercept EVERY internal page link on the home desktop (icons, window
@@ -537,13 +589,18 @@ function initDesktopWindows(): DesktopController {
      all open in the browser window. Only external/_blank links and xml
      feeds keep their normal behavior. */
   document.addEventListener('click', (ev) => {
-    if (!isDesktop()) return;
+    if (!isDesktop() || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
-    if (!a || a.target === '_blank') return;
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    if (a.getAttribute('href')?.startsWith('#')) return;
     if (a.closest('#browser-win')) return;
     const url = new URL(a.href, window.location.href);
     if (url.origin !== window.location.origin) return;
-    if (url.pathname === window.location.pathname) return; // #hash links → window manager
+    if (url.pathname === '/') {
+      ev.preventDefault();
+      returnToDesktop(url.hash);
+      return;
+    }
     if (url.pathname.endsWith('.xml')) return; // rss/sitemap are real navigations
     ev.preventDefault();
     // a start-menu link keeps its <details> open after preventDefault
@@ -557,14 +614,18 @@ function initDesktopWindows(): DesktopController {
      /?open=/blog/<slug>/ — open the path in the browser pane and put the
      canonical URL back in the address bar. Small screens (someone shares
      the /?open= form directly) go straight to the real page. ── */
+  let openedDirectEntry = false;
   const openParam = new URLSearchParams(window.location.search).get('open');
-  if (openParam && /^\/[^/]/.test(openParam)) {
+  const openUrl = openParam && /^\/[^/]/.test(openParam)
+    ? new URL(openParam, window.location.origin)
+    : null;
+  if (openUrl?.origin === window.location.origin && !openUrl.pathname.startsWith('//')) {
     if (isDesktop()) {
-      const url = new URL(openParam, window.location.origin);
-      history.replaceState(null, '', url.pathname + url.search + url.hash);
-      openBrowser(url);
+      openedDirectEntry = true;
+      history.replaceState({ browserPath: openUrl.pathname + openUrl.search + openUrl.hash }, '', openUrl.pathname + openUrl.search + openUrl.hash);
+      openBrowser(openUrl, undefined, { pushHistory: false });
     } else {
-      window.location.replace(openParam);
+      window.location.replace(openUrl.href);
     }
   }
 
@@ -572,15 +633,15 @@ function initDesktopWindows(): DesktopController {
     if (isDesktop()) {
       wireDrag();
       wins.forEach((el) => {
-        const closeBtn = el.querySelector<HTMLButtonElement>('button[data-close-joke]');
-        if (closeBtn) closeBtn.dataset.realClose = '1';
+        const closeBtn = el.querySelector<HTMLButtonElement>('button[data-window-close]');
+        if (closeBtn) closeBtn.hidden = false;
         // restore taskbar indicators for windows opened before a mode switch
         taskbarApp(el.id)?.classList.toggle('is-open', el.classList.contains('is-open'));
       });
     } else {
       wins.forEach((el) => {
-        const closeBtn = el.querySelector<HTMLButtonElement>('button[data-close-joke]');
-        if (closeBtn) delete closeBtn.dataset.realClose;
+        const closeBtn = el.querySelector<HTMLButtonElement>('button[data-window-close]');
+        if (closeBtn) closeBtn.hidden = true;
         taskbarApp(el.id)?.classList.remove('is-open');
         // flow layout must never inherit a snapped window's inline size
         restoreSnap(el);
@@ -590,16 +651,20 @@ function initDesktopWindows(): DesktopController {
         restoreSnap(heroTerminal);
         syncMaxButton(heroTerminal);
       }
-      closeBrowser(); // flow mode navigates for real — no in-desktop browser
+      if (browser) {
+        restoreSnap(browser);
+        syncMaxButton(browser);
+      }
+      // Keep the current page when a desktop is resized into flow mode.
+      if (browser?.classList.contains('is-open')) window.location.reload();
     }
   };
   syncMode();
   gate.addEventListener('change', syncMode);
 
-  /* desktop icons + taskbar apps + start menu "shut down" all point at
-     #section hashes — in desktop mode they open windows instead */
+  /* desktop icons + taskbar apps + start menu links point at #section hashes */
   document.addEventListener('click', (ev) => {
-    if (!isDesktop()) return;
+    if (!isDesktop() || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
     if (!a) return;
     const url = new URL(a.href, window.location.href);
@@ -613,6 +678,9 @@ function initDesktopWindows(): DesktopController {
     const el = wins.get(id);
     if (!el) return;
     ev.preventDefault();
+    document
+      .querySelectorAll<HTMLDetailsElement>('details.startmenu[open]')
+      .forEach((menu) => { menu.open = false; });
     openers.set(id, a);
     if (a.classList.contains('taskbar-app') && el.classList.contains('is-open')) {
       // taskbar: focused → close (minimize), unfocused → bring to front
@@ -624,13 +692,23 @@ function initDesktopWindows(): DesktopController {
   });
 
   /* hash deep links (/#contact from other pages, hand-typed anchors) */
-  const openFromHash = () => {
-    if (!isDesktop()) return;
+  const openFromHash = (): boolean => {
+    if (!isDesktop()) return false;
     const id = decodeURIComponent(window.location.hash.slice(1));
-    if (wins.has(id)) openWin(id);
+    if (wins.has(id)) {
+      openWin(id);
+      return true;
+    }
+    return false;
   };
   window.addEventListener('hashchange', openFromHash);
-  openFromHash();
+  const openedFromHash = openFromHash();
+
+  /* Boot desktop with selected-work — 02 open cleanly on the left so work is
+     visible immediately without stealing initial keyboard focus. */
+  if (isDesktop() && !openedDirectEntry && !openedFromHash) {
+    openWin('projects', undefined, { focus: false });
+  }
 
   /* Esc closes the focused window — capture phase so the start-menu Esc
      handler (which closes menus) hasn't run yet and we can defer to it */
@@ -842,7 +920,6 @@ wireAnimationVisibility();
 const supportsAnimate = typeof Element.prototype.animate === 'function';
 if (!isMotionDisabled() && supportsAnimate) {
   runEntranceAnimations();
-  runTypewriter();
   runStatCounter();
 } else {
   revealStaticContent();

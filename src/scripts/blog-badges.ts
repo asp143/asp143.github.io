@@ -19,12 +19,11 @@ if (badges.length > 0) {
   }
 }
 
-/* writing/ desktop icon: shake + "new" badge while any fresh post is unread */
+/* writing/ desktop icon: show static "new" badge while any fresh post is unread */
 const writingIcon = document.querySelector<HTMLElement>('[data-new-slugs]');
 if (writingIcon) {
   const slugs = (writingIcon.dataset.newSlugs ?? '').split(',').filter(Boolean);
   if (slugs.some((slug) => !read.has(slug))) {
     writingIcon.querySelector<HTMLElement>('.desktop-icon-badge')?.removeAttribute('hidden');
-    writingIcon.classList.add('desktop-icon--shake');
   }
 }

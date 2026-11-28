@@ -197,7 +197,11 @@
 /* ── Keycap button (single element, no markup ceremony) ─────────────── */
 
 .keycap {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
   font: 600 13px var(--font-mono);
   text-transform: lowercase;
   padding: 8px 14px;
@@ -259,6 +263,37 @@ body.has-menubar {
   }
 }
 
+/* Embedded documents are app content, not another desktop shell. */
+.is-embedded .menubar,
+.is-embedded .taskbar,
+.is-embedded .win--page > .win-bar .win-controls {
+  display: none;
+}
+
+.is-embedded body.has-menubar {
+  padding-top: 0;
+}
+
+/* ── Skip link (keyboard-first bypass over fixed menubar) ───────────── */
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 10px;
+  z-index: calc(var(--z-toast) + 10);
+  padding: 8px 14px;
+  font: 700 12px/1 var(--font-pixel);
+  text-transform: lowercase;
+  color: var(--color-ink-on-app);
+  background: var(--color-accent);
+  border: var(--border-w) solid var(--color-ink);
+  box-shadow: var(--shadow-hard);
+}
+
+.skip-link:focus-visible {
+  top: 8px;
+}
+
 /* ── Menu bar (every route) ─────────────────────────────────────────── */
 
 .menubar {
@@ -304,8 +339,9 @@ body.has-menubar {
   color: var(--color-ink);
 }
 
-.menubar-back:hover {
-  color: var(--color-accent);
+.menubar-back:hover,
+.menubar-back:focus-visible {
+  color: var(--color-accent-text);
 }
 
 .menubar-right {
@@ -354,7 +390,12 @@ body.has-menubar {
 }
 
 @media (max-width: 719.98px) {
-  /* mobile: start button + clock only */
+  /* mobile: start button + clock only, flush to opposite edges */
+  .menubar {
+    display: flex;
+    justify-content: space-between;
+  }
+
   .menubar-center,
   .menubar-hint,
   .menubar-glyph {
@@ -431,8 +472,9 @@ body.has-menubar {
   background: var(--color-accent-soft);
 }
 
-.startmenu-link--shutdown:hover {
-  background: var(--color-error);
+.startmenu-link--shutdown:hover,
+.startmenu-link--shutdown:focus-visible {
+  background: var(--color-error-deep);
   color: var(--color-bg);
 }
 
@@ -545,7 +587,7 @@ body.has-menubar {
 }
 
 .desktop-icon-label {
-  font: 700 10px/1.3 var(--font-pixel);
+  font: 700 12px/1.3 var(--font-pixel);
   text-transform: lowercase;
   color: var(--color-ink);
   background: var(--color-bg);
@@ -564,7 +606,7 @@ body.has-menubar {
   background: var(--app-tint, var(--color-accent-soft));
 }
 
-/* ── Toast (window.ts showToast — joke closes, easter eggs) ─────────── */
+/* ── Toast (window.ts showToast — easter eggs) ─────────────────────── */
 
 .os-toast {
   position: fixed;
@@ -593,6 +635,33 @@ body.has-menubar {
 @media (min-width: 720px) {
   body.has-taskbar .os-toast {
     bottom: calc(var(--taskbar-h) + 16px);
+  }
+}
+
+/* Touch chrome keeps the pixel character with full 44×44px hit areas and
+   clean vertical breathing room inside the 48px titlebar. */
+@media (pointer: coarse), (max-width: 719.98px) {
+  :root {
+    --menubar-h: 48px;
+    --titlebar-h: 48px;
+  }
+
+  .win-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .win-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px;
+  }
+
+  .startmenu-summary,
+  .startmenu-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 }
 

@@ -19,9 +19,9 @@
  *   <h1> lives in the window body (detail pages), so the titlebar never
  *   ships an h2-before-h1 outline.
  * - Close control: `closeHref` renders a real <a> (works without JS). Without
- *   it, section windows get a hidden joke-close <button data-close-joke> that
- *   window.ts unhides and wires to a toast. Floating/page windows without
- *   closeHref render no close control.
+ *   it, section windows get a hidden close button that the home desktop
+ *   manager enables only in floating mode. In-flow sections stay available.
+ *   Floating/page windows without closeHref render no close control.
  * - Collapse control renders hidden; window.ts unhides + wires it.
  * - `maximizable` renders a hidden maximize control; home.ts unhides + wires
  *   it (snap/restore lives with the desktop window manager, not window.ts).
@@ -90,8 +90,8 @@ const appVars = app ? APP_VARS[app] : null;
 const appStyle = appVars ? `--app: ${appVars.app}; --app-tint: ${appVars.tint};` : '';
 const mergedStyle =
   [appStyle, typeof style === 'string' ? style : ''].filter(Boolean).join(' ') || undefined;
-const jokeClose = !closeHref && variant === 'section';
-const hasControls = collapsible || maximizable || Boolean(closeHref) || jokeClose;
+const desktopClose = !closeHref && variant === 'section';
+const hasControls = collapsible || maximizable || Boolean(closeHref) || desktopClose;
 ---
 
 <section
@@ -130,11 +130,11 @@ const hasControls = collapsible || maximizable || Boolean(closeHref) || jokeClos
         {closeHref ? (
           <a class="win-btn win-btn--close" href={closeHref} aria-label="close">×</a>
         ) : (
-          jokeClose && (
+          desktopClose && (
             <button
               type="button"
               class="win-btn win-btn--close"
-              data-close-joke
+              data-window-close
               aria-label="close"
               hidden>×</button>
           )

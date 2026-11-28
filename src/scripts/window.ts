@@ -11,8 +11,8 @@
  *   "self" → whole element is the handle (sticky note)
  *   other  → CSS selector for the handle inside the element
  *   Constraint box = closest [data-desktop] ancestor, if any.
- * - Unhides + wires .win-btn--min (collapse), .win-btn--max (maximize/snap,
- *   inert without a [data-desktop] ancestor) and [data-close-joke] buttons.
+ * - Wires .win-btn--min (collapse) and .win-btn--max (desktop maximize/snap).
+ *   Section close buttons belong to the home desktop manager.
  * - Start menu (<details class="startmenu">): Esc + outside-click close.
  * - Taskbar active state: listens for `os:section-viewed` CustomEvent
  *   (detail: { id }) or call setActiveTaskbarApp(id) directly.
@@ -28,13 +28,6 @@ import { DESKTOP_GATE } from './media';
 export { makeDraggable, raiseWindow, canDrag };
 export { DESKTOP_GATE } from './media';
 
-const CLOSE_JOKES = [
-  'this window pays my bills',
-  'nice try',
-  'permission denied'
-];
-
-let jokeIndex = 0;
 let toastEl: HTMLElement | null = null;
 let toastTimer: number | undefined;
 
@@ -85,7 +78,7 @@ function initCrt(): void {
 function initDesktopGate(): void {
   const query = window.matchMedia(DESKTOP_GATE);
   const apply = () =>
-    document.documentElement.classList.toggle('js-desktop', query.matches);
+    document.documentElement.classList.toggle('js-desktop', query.matches && window.self === window.top);
   apply();
   query.addEventListener('change', apply);
 }
@@ -126,18 +119,6 @@ function initWindowControls(): void {
     });
   });
 
-  document
-    .querySelectorAll<HTMLButtonElement>('button[data-close-joke]')
-    .forEach((btn) => {
-      btn.hidden = false;
-      btn.addEventListener('click', () => {
-        // A page script may take over the button as a REAL close (home's
-        // desktop window manager sets data-real-close at runtime).
-        if (btn.dataset.realClose === '1') return;
-        showToast(CLOSE_JOKES[jokeIndex % CLOSE_JOKES.length]);
-        jokeIndex += 1;
-      });
-    });
 }
 
 function initStartMenus(): void {
@@ -173,6 +154,8 @@ function initTaskbarSync(): void {
 }
 
 function init(): void {
+  const main = document.querySelector('main');
+  if (main && !main.id) main.id = 'main-content';
   initCrt();
   initDesktopGate();
   initDraggables();

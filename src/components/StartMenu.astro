@@ -27,12 +27,13 @@ const {
     <a class="startmenu-link" href="/projects/" data-astro-prefetch>projects</a>
     <a class="startmenu-link" href="/now/" data-astro-prefetch>now</a>
     <a class="startmenu-link" href="/blog/tags/">tags</a>
+    <a class="startmenu-link" href="/#contact">contact</a>
     <hr class="startmenu-sep" />
     <a class="startmenu-link" href="/rss.xml" data-astro-prefetch="false">rss</a>
     <a class="startmenu-link" href="https://github.com/asp143" target="_blank" rel="noopener noreferrer">github</a>
-    <hr class="startmenu-sep" />
     {settings && (
       <>
+        <hr class="startmenu-sep" />
         <button type="button" class="startmenu-link startmenu-setting" data-setting-toggle="shortcuts" aria-pressed="true">
           keyboard shortcuts: on
         </button>
@@ -40,8 +41,10 @@ const {
           motion: on
         </button>
         <hr class="startmenu-sep" />
+        <button type="button" class="startmenu-link startmenu-setting startmenu-link--shutdown" data-close-all-windows>
+          close all windows
+        </button>
       </>
     )}
-    <a class="startmenu-link startmenu-link--shutdown" href="/#contact">shut down</a>
   </nav>
 </details>
